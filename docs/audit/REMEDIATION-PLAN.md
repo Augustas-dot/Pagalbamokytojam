@@ -14,7 +14,7 @@
 | A1 | Pritaikyti migraciją `20261213000100_audit_hardening.sql` gamybinėje DB | SEC-01, SEC-05, SEC-07, DB-02 | Asistentas, gavęs savininko patvirtinimą | ✅ pritaikyta ir patikrinta 2026-12-12 |
 | A2 | Įdiegti šakos `audit/security-and-quality` kodą: sujungti į `main` → Vercel diegimas | SEC-02, SEC-04, MAIL-01/02, DB-04, UX-01, UX-05, GDPR-01 | Asistentas, gavęs patvirtinimą | ✅ `main` → Vercel diegimas READY 2026-12-12 |
 | A3 | Po diegimo patikrinti gamyboje: kvietimą, užklausą su failu, rezultato atsisiuntimą, slaptažodžio atkūrimą | – | Savininkas + asistentas | Dalinai: atvirojo nukreipimo pataisa, antraštės ir klaidų nebuvimas patikrinti; naudotojo veiksmus turi patikrinti savininkas |
-| A4 | Atšaukti pokalbyje atskleistą Brevo SMTP raktą, sukurti naują, atnaujinti Vercel `SMTP_PASSWORD` ir Supabase SMTP | INFRA (§7.1) | **Savininkas** | ⬜ (nepatikrinta) |
+| A4 | Atšaukti pokalbyje atskleistą Brevo SMTP raktą, sukurti naują, atnaujinti Vercel `SMTP_PASSWORD` ir Supabase SMTP | INFRA (§7.1) | Savininkas | ✅ atlikta 2026-12-12: naujas raktas Vercel ir Supabase, abu laiškų tipai patikrinti, senas raktas ištrintas (savininko patvirtinimas) |
 | A5 | Įjungti `main` šakos apsaugą: privalomas CI, draudimas įrašyti tiesiogiai (force push) | INFRA-02 | Savininkas (GitHub nustatymai) | ⬜ |
 | A6 | Supabase Auth: įjungti „Leaked password protection“ | SEC-09 | Savininkas (Supabase skydelis) | ⬜ |
 | A7 | Atsarginių kopijų planas: Pro planas su PITR arba reguliarus `pg_dump` ir saugyklos eksportas. Bent kartą išbandyti atkūrimą | INFRA-08 | Savininkas | ⬜ |

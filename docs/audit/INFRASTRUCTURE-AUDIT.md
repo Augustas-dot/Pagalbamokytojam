@@ -125,7 +125,7 @@
 
 ## 7. Išorinio veiksmo reikalaujantys punktai
 
-1. **Brevo SMTP raktas buvo atskleistas pokalbyje.** Jį reikia atšaukti, sugeneruoti naują ir atnaujinti Vercel `SMTP_PASSWORD` bei Supabase SMTP nustatymus. Ar tai atlikta, nepatikrinta.
+1. **Brevo SMTP raktas buvo atskleistas pokalbyje.** Jį reikia atšaukti, sugeneruoti naują ir atnaujinti Vercel `SMTP_PASSWORD` bei Supabase SMTP nustatymus. **Atlikta 2026-12-12**: naujas raktas įrašytas Vercel (`SMTP_PASSWORD` atnaujintas, perdiegta) ir Supabase; abu laiškų tipai ateina; senas raktas ištrintas (savininko patvirtinimas).
 2. Įjungti `main` šakos apsaugą: privalomas CI ir draudimas įrašyti tiesiogiai (force push).
 3. Repozitoriją padaryti privačią (rekomendacija).
 4. Įjungti Dependabot saugumo atnaujinimus.

@@ -159,5 +159,5 @@ Rimtumo skalė: P0 kritinė, P1 didelė, P2 vidutinė, P3 maža, P4 informacinė
 
 ## 6. Išorinis veiksmas
 
-- Brevo SMTP raktas buvo įklijuotas pokalbyje su asistentu. Raktas į ataskaitą **nekopijuojamas**. Rekomenduota jį nedelsiant atšaukti ir sugeneruoti naują. Ar tai atlikta, **nepatikrinta**.
+- Brevo SMTP raktas buvo įklijuotas pokalbyje su asistentu. Raktas į ataskaitą **nekopijuojamas**. Rekomenduota jį nedelsiant atšaukti ir sugeneruoti naują. **Atlikta 2026-12-12** – senas raktas ištrintas, naujas veikia (savininko patvirtinimas).
 - Įjungti „Leaked password protection“ (SEC-09).

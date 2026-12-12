@@ -21,7 +21,6 @@
 - Visos audito metu rastos P2 problemos, kurias galima ištaisyti kodu, ištaisytos ir patikrintos.
 - **Tačiau:**
   - nėra atsarginių kopijų plano ir stebėsenos;
-  - pokalbyje atskleistas SMTP raktas gali būti dar neatšauktas;
   - reikia teisinio privatumo vertinimo.
 
   Dėl šių priežasčių statusas negali būti „READY FOR PRODUCTION“.
@@ -29,7 +28,7 @@
 **Sąlygos** (detaliau – REMEDIATION-PLAN, skiltis A):
 
 1. ~~Pritaikyti migraciją `20261213000100` ir įdiegti šakos kodą~~ – **atlikta 2026-12-12**. Liko dūmų (smoke) testas gamyboje su tikrais naudotojo veiksmais.
-2. Atšaukti ir pakeisti Brevo SMTP raktą.
+2. ~~Atšaukti ir pakeisti Brevo SMTP raktą~~ – **atlikta 2026-12-12**.
 3. Įjungti `main` šakos apsaugą ir „Leaked password protection“.
 4. Turėti atsarginių kopijų planą ir bent kartą jį išbandyti.
 5. Gauti teisinį privatumo politikos, DPA ir nepilnamečių duomenų įvertinimą.
@@ -103,15 +102,12 @@ Balai rodo būklę po pataisų įdiegimo. Migracija ir kodas įdiegti į gamybą
    **Nepatikrinta.** Apkrovos testas neatliktas. Laboratoriniai rodikliai geri, bet nemokamų Supabase ir Vercel planų ribos (jungtys, žurnalai, cron, srautas) didesniam naudojimui gali būti nepakankamos.
 
 9. **Ar yra kritinių problemų?**
-   Atvirų P0 ir P1 nėra. Vienintelė P0 problema ištaisyta. Neatidėliotini nekodiniai veiksmai:
-   - SMTP rakto rotacija;
-   - audito pataisų įdiegimas.
+   Atvirų P0 ir P1 nėra. Vienintelė P0 problema ištaisyta. Audito pataisos įdiegtos, SMTP raktas pakeistas (2026-12-12).
 
 10. **Kokius veiksmus būtina atlikti prieš platesnį paleidimą?**
     REMEDIATION-PLAN skiltis A:
     - migracija ir diegimas;
     - dūmų testas;
-    - SMTP rakto rotacija;
     - šakos apsauga;
     - leaked password protection;
     - atsarginės kopijos;
@@ -204,7 +200,7 @@ Esami testai nebuvo susilpninti. Naujų pažeidimų axe ir perpildymo testai ner
 
 ### Reikalingas išorinis veiksmas (savininko)
 
-- SMTP rakto rotacija.
+- ~~SMTP rakto rotacija~~ – atlikta 2026-12-12.
 - Šakos apsauga.
 - Leaked password protection.
 - Dependabot.

@@ -17,7 +17,7 @@ PAGALBA – mokytojų pagalbos užklausų platforma. Joje pateikiamos užklausos
 
 1. **Pataisos įdiegtos 2026-12-12**, bet dar reikia patikrinti pagrindinius veiksmus gamyboje tikru naudojimu: kvietimą, užklausą su failu, rezultato atsisiuntimą.
 2. **Nėra atsarginių kopijų plano.** Praradus duomenų bazę ar failus, jų atkurti nepavyktų.
-3. **El. pašto slaptažodis buvo atskleistas pokalbyje.** Jį reikia nedelsiant pakeisti.
+3. **El. pašto slaptažodis buvo atskleistas pokalbyje.** Jis pakeistas 2026-12-12, senas raktas ištrintas.
 4. **Peržiūros versijos jungiasi prie tikros duomenų bazės.** Ne galutinė, dar tikrinama kodo versija gali pasiekti realius duomenis.
 5. **Laiškai siunčiami Gmail vardu per Brevo.** Dalis jų gali patekti į šlamštą.
 6. **Nėra stebėsenos.** Naktinės klaidos ir neišsiųsti laiškai liktų nepastebėti.
@@ -50,7 +50,7 @@ Visi pakeitimai yra atskiroje šakoje `audit/security-and-quality`. Jie patikrin
 **Būtina prieš platesnį paleidimą:**
 
 1. ~~Įdiegti pataisas~~ (atlikta) – patikrinti pagrindinius veiksmus gamyboje.
-2. Pakeisti el. pašto (SMTP) raktą.
+2. ~~Pakeisti el. pašto (SMTP) raktą~~ – atlikta.
 3. Įjungti GitHub šakos apsaugą ir Supabase nutekėjusių slaptažodžių patikrą.
 4. Paruošti atsarginių kopijų planą ir jį išbandyti.
 5. Gauti teisininko vertinimą: privatumo politika, sutartys su paslaugų teikėjais, mokinių duomenys failuose.
@@ -63,7 +63,7 @@ Visi pakeitimai yra atskiroje šakoje `audit/security-and-quality`. Jie patikrin
 
 ## Galutinė rekomendacija
 
-Platformą **galima naudoti su ribotu pakviestų mokytojų ratu** – įdiegus audito pataisas ir pakeitus SMTP raktą. Platesnį paleidimą rekomenduoju tik tada, kai bus atsarginės kopijos, stebėsena ir teisinis vertinimas.
+Platformą **galima naudoti su ribotu pakviestų mokytojų ratu** – audito pataisos įdiegtos ir SMTP raktas pakeistas. Platesnį paleidimą rekomenduoju tik tada, kai bus atsarginės kopijos, stebėsena ir teisinis vertinimas.
 
 Joks auditas negali garantuoti absoliutaus saugumo. Šis vertinimas paremtas tik tuo, kas realiai patikrinta. Kas nepatikrinta, aiškiai pažymėta `FINAL-AUDIT.md`.
 
