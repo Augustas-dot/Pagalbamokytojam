@@ -246,3 +246,66 @@ describe("Failų saugykla", () => {
     assert.ok(error);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Audito regresijos (docs/audit/SECURITY-AUDIT.md): tiesioginiai PostgREST
+// iškvietimai negali apeiti serverio veiksmų patikrų.
+// ---------------------------------------------------------------------------
+describe("Audito regresijos – failų įrašai ir ribotuvas", () => {
+  async function upload(user, name, bytes = new Uint8Array(64), type = "audio/mpeg") {
+    const path = `${user.id}/${randomUUID()}/${name}`;
+    const { error } = await user.client.storage.from("request-files").upload(path, new Blob([bytes], { type }), { contentType: type });
+    if (error) throw error;
+    return path;
+  }
+
+  test("SEC-01: neleidžiamas failo plėtinys (.exe) atmetamas net apeinant serverį", async () => {
+    const path = await upload(A, "saskaita.pdf", new Uint8Array([0x4d, 0x5a, 0x90, 0]), "application/pdf");
+    const { error } = await A.client.from("request_files").insert({ request_id: requestA, uploaded_by: A.id, file_name: "saskaita.exe", storage_path: path, file_category: "additional" });
+    assert.ok(error, "turi būti atmesta");
+  });
+
+  test("SEC-01: neegzistuojančio objekto registruoti negalima", async () => {
+    const { error } = await A.client.from("request_files").insert({ request_id: requestA, uploaded_by: A.id, file_name: "nera.mp3", storage_path: `${A.id}/${randomUUID()}/nera.mp3`, file_category: "additional" });
+    assert.ok(error);
+  });
+
+  test("SEC-01: dydis ir tipas imami iš saugyklos, ne iš kliento", async () => {
+    const path = await upload(A, "tikras.mp3", new Uint8Array(4096));
+    const { data, error } = await A.client
+      .from("request_files")
+      .insert({ request_id: requestA, uploaded_by: A.id, file_name: "tikras.mp3", storage_path: path, file_type: "application/x-msdownload", file_size: 1, file_category: "additional" })
+      .select("file_size, file_type")
+      .single();
+    assert.equal(error, null);
+    assert.equal(Number(data.file_size), 4096);
+    assert.equal(data.file_type, "audio/mpeg");
+  });
+
+  test("SEC-01: priedo negalima susieti su kitos užklausos žinute", async () => {
+    const { data: reqB } = await B.client.from("requests").insert({ user_id: B.id, title: "B užklausa", category: "other" }).select("id").single();
+    const { data: msgA } = await A.client.from("messages").insert({ request_id: requestA, sender_id: A.id, message: "A žinutė" }).select("id").single();
+    const path = await upload(B, "b.mp3");
+    const { error } = await B.client.from("request_files").insert({ request_id: reqB.id, message_id: msgA.id, uploaded_by: B.id, file_name: "b.mp3", storage_path: path, file_category: "message" });
+    assert.ok(error);
+  });
+
+  test("SEC-01: kito naudotojo objekto negalima priskirti (net administratoriui per savo sesiją)", async () => {
+    const path = await upload(A, "a-objektas.mp3");
+    const { error } = await admin.client.from("request_files").insert({ request_id: requestA, uploaded_by: admin.id, file_name: "a.mp3", storage_path: path, file_category: "additional" });
+    assert.ok(error);
+  });
+
+  test("SEC-05: created_at negalima suklastoti", async () => {
+    const links = await A.client.from("request_links").insert({ request_id: requestA, url: "https://example.com", created_by: A.id, created_at: "2000-01-01T00:00:00Z" });
+    assert.ok(links.error);
+    const files = await A.client.from("request_files").insert({ request_id: requestA, uploaded_by: A.id, file_name: "x.mp3", storage_path: await upload(A, "x.mp3"), file_category: "additional", created_at: "2000-01-01T00:00:00Z" });
+    assert.ok(files.error);
+  });
+
+  test("SEC-07: ribotuvas atominis – lygiagrečiai neviršijama riba", async () => {
+    const key = `audit-parallel-${run}`;
+    const results = await Promise.all(Array.from({ length: 12 }, () => service.rpc("check_rate_limit", { p_key: key, p_max: 3, p_window_seconds: 60 })));
+    assert.equal(results.filter((r) => r.data === true).length, 3);
+  });
+});
