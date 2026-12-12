@@ -1,6 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { expectNoHorizontalOverflow, newSession } from "./helpers";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { newSession } from "./helpers";
+
+try {
+  process.loadEnvFile(".env.local");
+} catch {}
+const service = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
 /**
  * Audito patikros (docs/audit/): 10 ekrano pločių, prieinamumas mažame
@@ -141,4 +148,40 @@ test("saugumo antraštės ir atvirasis nukreipimas", async ({ request }) => {
   const r = await request.get("/auth/confirm?token_hash=x&type=recovery&next=/%09/evil.example", { maxRedirects: 0 });
   expect(r.status()).toBe(307);
   expect(new URL(r.headers()["location"], "http://localhost").host).not.toBe("evil.example");
+});
+
+test("BDAR: administratorius ištrina mokytojo paskyrą su užklausomis ir failais", async ({ browser }) => {
+  const email = `trinti-${randomUUID().slice(0, 6)}@pagalba.test`;
+  const { data: u, error } = await service.auth.admin.createUser({ email, password: "Testas12345", email_confirm: true, user_metadata: { full_name: "Trinamas Mokytojas" }, app_metadata: { initial_status: "active" } });
+  if (error) throw error;
+  const uid = u.user.id;
+  const teacher = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
+  await teacher.auth.signInWithPassword({ email, password: "Testas12345" });
+  const { data: req } = await teacher.from("requests").insert({ user_id: uid, title: "Trinama užklausa", category: "other" }).select("id").single();
+  const attached = `${uid}/${randomUUID()}/daina.mp3`;
+  const loose = `${uid}/${randomUUID()}/neprisegtas.mp3`;
+  for (const path of [attached, loose]) {
+    const up = await teacher.storage.from("request-files").upload(path, new Blob([new Uint8Array(32)], { type: "audio/mpeg" }), { contentType: "audio/mpeg" });
+    expect(up.error).toBeNull();
+  }
+  const rf = await teacher.from("request_files").insert({ request_id: req!.id, uploaded_by: uid, file_name: "daina.mp3", storage_path: attached, file_category: "original" });
+  expect(rf.error).toBeNull();
+
+  const { context, page } = await newSession(browser, "admin");
+  await page.goto(`/admin/teachers/${uid}`);
+  await page.getByRole("button", { name: "Ištrinti paskyrą ir duomenis" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Ištrinti visam laikui" }).click();
+  await expect(dialog.getByText("Įvestas el. pašto adresas nesutampa.")).toBeVisible();
+  await dialog.getByLabel(/Patvirtinimui įveskite/).fill(email);
+  await dialog.getByRole("button", { name: "Ištrinti visam laikui" }).click();
+  await expect(page).toHaveURL(/\/admin\/teachers$/);
+  await context.close();
+
+  const { data: authUser } = await service.auth.admin.getUserById(uid);
+  expect(authUser.user).toBeNull();
+  const { count } = await service.from("requests").select("id", { count: "exact", head: true }).eq("user_id", uid);
+  expect(count).toBe(0);
+  const { data: left } = await service.storage.from("request-files").list(uid);
+  expect(left ?? []).toHaveLength(0);
 });
