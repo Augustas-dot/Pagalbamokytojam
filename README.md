@@ -157,6 +157,7 @@ npm run test:e2e        # 18 naršyklės testų
 - **Slaptažodžio atkūrimas** (`tests/e2e/auth.spec.ts`): tikras laiškas per vietinį Mailpit, nuoroda, naujas slaptažodis, senas nebetinka; neegzistuojančiam adresui atsakymas toks pats.
 - **Įrenginiai** (`tests/e2e/responsive.spec.ts`): visi pagrindiniai puslapiai iPhone 13, iPad Mini ir 1440 px ekrane; tikrinama, kad nėra horizontalaus slinkimo. Nustačius `E2E_SCREENSHOTS_DIR` išsaugomos ekrano nuotraukos peržiūrai.
 - Jei naudojama iš anksto įdiegta Chromium: `CHROMIUM_PATH=/kelias/iki/chrome npm run test:e2e`.
+- **GitHub Actions** (`.github/workflows/ci.yml`): prie kiekvieno įkėlimo ir PR – tipų patikra, lint, build (be tikrų raktų) ir saugumo testai su vietine Supabase runner'yje. Naršyklės testai CI nevykdomi (jiems reikia veikiančios programos ir bandomųjų duomenų).
 - Pastaba: prisijungimai ribojami (8 per 10 min. vienam IP + el. paštui), todėl testai pernaudoja seansus.
 
 ## Projekto struktūra

@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DO_NOT_TRACK: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  build:
+    name: Tipai, lint ir build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Build metu reikalingi tik vieši kintamieji; tikri raktai CI nenaudojami.
+    env:
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipų patikra
+        run: npm run typecheck
+      - name: Lint
+        run: npx eslint src scripts tests
+      - name: Build
+        run: npm run build
+
+  security:
+    name: Saugumo testai (RLS, Storage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Vietinė Supabase (migracijos pritaikomos paleidžiant)
+        run: npx supabase start
+      - name: Aplinkos kintamieji iš vietinės Supabase
+        run: |
+          npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            --override-name auth.secret_key=SUPABASE_SECRET_KEY \
+            | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=' > .env.local
+          test "$(wc -l < .env.local)" -eq 3
+      - name: Saugumo testai
+        run: npm run test:security
+      - name: Sustabdyti Supabase
+        if: always()
+        run: npx supabase stop --no-backup
