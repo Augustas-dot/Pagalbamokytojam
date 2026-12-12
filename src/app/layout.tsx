@@ -13,7 +13,13 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: settings.platform_name, template: `%s · ${settings.platform_name}` },
     description: settings.tagline,
     robots: { index: false, follow: false },
-    icons: { icon: "/icon.svg" },
+    icons: {
+      icon: [
+        { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+      ],
+      apple: "/apple-touch-icon.png",
+    },
   };
 }
 
