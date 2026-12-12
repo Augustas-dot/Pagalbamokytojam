@@ -15,11 +15,7 @@ PAGALBA – mokytojų pagalbos užklausų platforma. Joje pateikiamos užklausos
 
 ## Svarbiausios rizikos
 
-1. **Audito pataisos dar neįdiegtos į veikiančią sistemą.** Šiuo metu gamyboje vis dar yra dvi vidutinės rizikos spragos:
-   - galimybė sukurti klaidinančius failų įrašus apeinant serverio patikras;
-   - nukreipimo į svetimą svetainę spraga prisijungimo nuorodose.
-
-   Pataisos paruoštos ir ištestuotos, bet jas įdiegti reikia jūsų patvirtinimo.
+1. **Pataisos įdiegtos 2026-12-12**, bet dar reikia patikrinti pagrindinius veiksmus gamyboje tikru naudojimu: kvietimą, užklausą su failu, rezultato atsisiuntimą.
 2. **Nėra atsarginių kopijų plano.** Praradus duomenų bazę ar failus, jų atkurti nepavyktų.
 3. **El. pašto slaptažodis buvo atskleistas pokalbyje.** Jį reikia nedelsiant pakeisti.
 4. **Peržiūros versijos jungiasi prie tikros duomenų bazės.** Ne galutinė, dar tikrinama kodo versija gali pasiekti realius duomenis.
@@ -53,7 +49,7 @@ Visi pakeitimai yra atskiroje šakoje `audit/security-and-quality`. Jie patikrin
 
 **Būtina prieš platesnį paleidimą:**
 
-1. Įdiegti pataisas: duomenų bazės migraciją ir kodą.
+1. ~~Įdiegti pataisas~~ (atlikta) – patikrinti pagrindinius veiksmus gamyboje.
 2. Pakeisti el. pašto (SMTP) raktą.
 3. Įjungti GitHub šakos apsaugą ir Supabase nutekėjusių slaptažodžių patikrą.
 4. Paruošti atsarginių kopijų planą ir jį išbandyti.

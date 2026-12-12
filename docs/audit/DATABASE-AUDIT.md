@@ -80,7 +80,7 @@
 | Migracija | Vietinė | Gamyba |
 |---|---|---|
 | `…000100`–`…000700` | ✓ | ✓ (patikrinta `list_migrations`) |
-| `20261213000100_audit_hardening.sql` | ✓ | **✗ – laukia patvirtinimo** |
+| `20261213000100_audit_hardening.sql` | ✓ | ✓ – pritaikyta 2026-12-12, savininkui patvirtinus. Trigeriai, stulpelių teisės, `check_rate_limit` vykdymo teisės ir indeksas patikrinti gamyboje SQL užklausa |
 
 **Migracijos poveikis veikiančiai sistemai:**
 - Trigeris taikomas tik **naujiems** įrašams, esami duomenys nekeičiami.

@@ -58,7 +58,7 @@
 | Patikra | Rezultatas |
 |---|---|
 | Regionas | Frankfurtas (ES) ✓ |
-| Migracijos gamyboje | `…000100`–`…000700` ✓; `20261213000100_audit_hardening` – **laukia patvirtinimo** |
+| Migracijos gamyboje | `…000100`–`…000700` ✓; `20261213000100_audit_hardening` ✓ (2026-12-12) |
 | Saugumo patarėjas | Žr. SECURITY-AUDIT §4: visi pranešimai paaiškinti, išskyrus išjungtą „Leaked password protection“ (SEC-09) |
 | Našumo patarėjas | 10 neindeksuotų išorinių raktų, 4 nenaudojami indeksai (DB-09) |
 | Registracija | Išjungta (naudotojas patvirtino) ✓ |

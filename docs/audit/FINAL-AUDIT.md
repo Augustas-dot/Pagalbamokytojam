@@ -20,7 +20,6 @@
 - Duomenų izoliaciją tarp mokytojų patvirtina 36 saugumo testai su tikromis sesijomis.
 - Visos audito metu rastos P2 problemos, kurias galima ištaisyti kodu, ištaisytos ir patikrintos.
 - **Tačiau:**
-  - šios pataisos dar **neįdiegtos į gamybą** (reikia patvirtinimo);
   - nėra atsarginių kopijų plano ir stebėsenos;
   - pokalbyje atskleistas SMTP raktas gali būti dar neatšauktas;
   - reikia teisinio privatumo vertinimo.
@@ -29,7 +28,7 @@
 
 **Sąlygos** (detaliau – REMEDIATION-PLAN, skiltis A):
 
-1. Pritaikyti migraciją `20261213000100` ir įdiegti šakos kodą. Po to atlikti dūmų (smoke) testą gamyboje.
+1. ~~Pritaikyti migraciją `20261213000100` ir įdiegti šakos kodą~~ – **atlikta 2026-12-12**. Liko dūmų (smoke) testas gamyboje su tikrais naudotojo veiksmais.
 2. Atšaukti ir pakeisti Brevo SMTP raktą.
 3. Įjungti `main` šakos apsaugą ir „Leaked password protection“.
 4. Turėti atsarginių kopijų planą ir bent kartą jį išbandyti.
@@ -39,7 +38,7 @@
 
 ## 2. Vertinimas pagal sritis
 
-Balai rodo būklę **po šakos pataisų įdiegimo**. Kol migracija ir kodas neįdiegti, gamybos būklė prastesnė: kibernetinio saugumo, DB ir failų saugumo balai būtų maždaug 8–10 balų mažesni, nes lieka SEC-01 ir SEC-02 problemos.
+Balai rodo būklę po pataisų įdiegimo. Migracija ir kodas įdiegti į gamybą 2026-12-12.
 
 | Audito sritis | Balas | Pagrindiniai įrodymai | Kas mažina balą |
 |---|---|---|---|
@@ -127,8 +126,8 @@ Balai rodo būklę **po šakos pataisų įdiegimo**. Kol migracija ir kodas neį
 
 | Pradinė problema | Pataisa | Testas | Rezultatas | Likusi rizika |
 |---|---|---|---|---|
-| SEC-01 failų įrašų apėjimas | Trigeris `verify_file_row`, stulpelių teisės | 5 testai `rls.test.mjs` | ✅ praeina | Kol migracija neįdiegta gamyboje – problema gamyboje išlieka |
-| SEC-02 atvirasis nukreipimas | `safeNextPath` per `URL` analizę | `safe-next-path.test.mjs` (krenta be pataisos), e2e antraščių testas | ✅ | Gamyboje – iki diegimo |
+| SEC-01 failų įrašų apėjimas | Trigeris `verify_file_row`, stulpelių teisės | 5 testai `rls.test.mjs` | ✅ praeina | Migracija pritaikyta gamyboje 2026-12-12; trigeriai ir teisės patikrinti SQL užklausa |
+| SEC-02 atvirasis nukreipimas | `safeNextPath` per `URL` analizę | `safe-next-path.test.mjs` (krenta be pataisos), e2e antraščių testas | ✅ | Patikrinta gamyboje: `/auth/confirm?…next=/%09/evil.example` nukreipia į `/login?reason=link-expired` |
 | SEC-04 paskirstytas spėjimas | Paskyros riba 30 per valandą | Ribotuvo veikimas pastebėtas e2e metu | ✅ (be atskiro testo) | Užpuolikas gali užblokuoti paskyros prisijungimą (DoS) iki 1 val. – sąmoningas kompromisas |
 | SEC-05 `created_at` klastojimas | Stulpelių teisės + trigeris | `rls.test.mjs` | ✅ | – |
 | SEC-07 ribotuvo lenktynių sąlyga | `pg_advisory_xact_lock` | 12 lygiagrečių kvietimų | ✅ | – |
