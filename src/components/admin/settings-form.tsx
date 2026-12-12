@@ -166,7 +166,7 @@ export function PurgeFilesButton({ retentionDays }: { retentionDays: number | nu
   const [pending, start] = useTransition();
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)} disabled={!retentionDays}>
+      <Button variant="secondary" className="h-auto min-h-11 w-full py-2 whitespace-normal" onClick={() => setOpen(true)} disabled={!retentionDays}>
         <Eraser className="size-4" aria-hidden />
         Išvalyti pasibaigusio termino failus
       </Button>

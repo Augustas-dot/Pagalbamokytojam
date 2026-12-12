@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Mail, ShieldCheck, ShieldOff, UserPlus, X } from "lucide-react";
+import { Check, Copy, Mail, ShieldCheck, ShieldOff, Trash2, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Alert } from "@/components/ui/alert";
 import { useToast } from "@/components/ui/toast";
-import { inviteTeacher, revokeInvitation, setAccountStatus } from "@/server/actions/admin";
+import { deleteTeacherAccount, inviteTeacher, revokeInvitation, setAccountStatus } from "@/server/actions/admin";
 
 export function InviteTeacherButton({ emailEnabled }: { emailEnabled: boolean }) {
   const router = useRouter();
@@ -189,5 +189,57 @@ export function AccountStatusActions({ userId, status, name }: { userId: string;
       <ShieldCheck className="size-4" aria-hidden />
       {status === "pending" ? "Patvirtinti paskyrą" : "Atkurti prieigą"}
     </Button>
+  );
+}
+
+export function DeleteTeacherButton({ userId, name, email }: { userId: string; name: string; email: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        className="text-danger hover:text-danger"
+        onClick={() => {
+          setTyped("");
+          setError(null);
+          setOpen(true);
+        }}
+      >
+        <Trash2 className="size-4" aria-hidden />
+        Ištrinti paskyrą ir duomenis
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Ištrinti paskyrą visam laikui?"
+        description={`Bus negrįžtamai ištrinta ${name} paskyra, visos užklausos, žinutės, pranešimai ir visi failai (taip pat rezultatai). Naudokite, kai mokytojas paprašo ištrinti duomenis arba nebedirba mokykloje.`}
+        confirmLabel="Ištrinti visam laikui"
+        tone="danger"
+        loading={pending}
+        onConfirm={() =>
+          start(async () => {
+            const res = await deleteTeacherAccount(userId, typed);
+            if (!res.ok) return setError(res.error);
+            toast.show({ tone: "success", title: res.message ?? "Ištrinta" });
+            setOpen(false);
+            router.push("/admin/teachers");
+            router.refresh();
+          })
+        }
+      >
+        <div className="space-y-3">
+          {error ? <Alert tone="danger">{error}</Alert> : null}
+          <Field label={`Patvirtinimui įveskite el. pašto adresą: ${email}`} id="delete-confirm-email">
+            <Input id="delete-confirm-email" type="email" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          </Field>
+        </div>
+      </ConfirmDialog>
+    </>
   );
 }

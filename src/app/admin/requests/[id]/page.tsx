@@ -35,7 +35,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
       <BackLink href="/admin/requests" label="Visos užklausos" />
       <RequestHeader request={request} audience="admin" teacherName={teacher?.full_name} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           <RequestInfo request={request} />
           <FilesPanel audience="admin" originalFiles={detail.originalFiles} additionalFiles={detail.additionalFiles} links={detail.links} />

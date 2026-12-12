@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RequestCard } from "@/components/requests/request-card";
-import { AccountStatusActions } from "@/components/admin/teacher-controls";
+import { AccountStatusActions, DeleteTeacherButton } from "@/components/admin/teacher-controls";
 import { requireAdminPage } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getTeacherRequests } from "@/lib/queries";
@@ -33,7 +33,7 @@ export default async function TeacherDetailPage({ params }: { params: Promise<{ 
   return (
     <>
       <BackLink href="/admin/teachers" label="Mokytojai" />
-      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-6">
           <Card>
             <CardBody className="flex flex-col items-center text-center">
@@ -66,6 +66,11 @@ export default async function TeacherDetailPage({ params }: { params: Promise<{ 
               <div className="mt-5 w-full [&>button]:w-full">
                 <AccountStatusActions userId={teacher.id} status={teacher.account_status} name={teacher.full_name} />
               </div>
+              {teacher.role === "teacher" ? (
+                <div className="mt-2 w-full [&>button]:w-full">
+                  <DeleteTeacherButton userId={teacher.id} name={teacher.full_name} email={teacher.email} />
+                </div>
+              ) : null}
             </CardBody>
           </Card>
         </aside>

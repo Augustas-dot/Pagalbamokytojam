@@ -2,19 +2,16 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DELIVERABLES_BUCKET, REQUEST_FILES_BUCKET, removeObjects } from "@/lib/storage";
 
-/** Ištrina nurodytų užklausų failus iš saugyklos. */
-export async function purgeRequestFiles(requestIds: string[]) {
-  if (!requestIds.length) return 0;
+/** Užklausų failų keliai saugykloje. */
+export async function collectRequestFilePaths(requestIds: string[]) {
+  if (!requestIds.length) return { requestFiles: [] as string[], deliverables: [] as string[] };
   const admin = createAdminClient();
   const [files, deliverables] = await Promise.all([
     admin.from("request_files").select("storage_path").in("request_id", requestIds),
     admin.from("deliverables").select("storage_path").in("request_id", requestIds),
   ]);
-  const a = (files.data ?? []).map((f) => f.storage_path);
-  const b = (deliverables.data ?? []).map((f) => f.storage_path);
-  await removeObjects(REQUEST_FILES_BUCKET, a);
-  await removeObjects(DELIVERABLES_BUCKET, b);
-  return a.length + b.length;
+  if (files.error || deliverables.error) throw new Error("Nepavyko gauti failų sąrašo");
+  return { requestFiles: (files.data ?? []).map((f) => f.storage_path), deliverables: (deliverables.data ?? []).map((f) => f.storage_path) };
 }
 
 /**
@@ -30,12 +27,17 @@ export async function runRetention(days: number) {
     .in("status", ["completed", "cancelled"])
     .or(`completed_at.lt.${cutoff},cancelled_at.lt.${cutoff}`);
   const ids = (old ?? []).map((r) => r.id);
-  const files = await purgeRequestFiles(ids);
-  if (ids.length) {
-    await admin.from("request_files").delete().in("request_id", ids);
-    await admin.from("deliverables").delete().in("request_id", ids);
-  }
-  return { requests: ids.length, files };
+  if (!ids.length) return { requests: 0, files: 0 };
+  // Įrašai trinami prieš failus: nepavykus trynimui, failai neprarandami.
+  const paths = await collectRequestFilePaths(ids);
+  const [rf, dl] = await Promise.all([
+    admin.from("request_files").delete().in("request_id", ids),
+    admin.from("deliverables").delete().in("request_id", ids),
+  ]);
+  if (rf.error || dl.error) throw new Error("Nepavyko ištrinti failų įrašų");
+  await removeObjects(REQUEST_FILES_BUCKET, paths.requestFiles);
+  await removeObjects(DELIVERABLES_BUCKET, paths.deliverables);
+  return { requests: ids.length, files: paths.requestFiles.length + paths.deliverables.length };
 }
 
 /**

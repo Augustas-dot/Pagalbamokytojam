@@ -38,6 +38,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npx eslint src scripts tests
+      - name: Vieneto testai
+        run: npm run test:unit
       - name: Build
         run: npm run build
 

@@ -22,6 +22,10 @@ function getTransporter() {
     port: smtp.port,
     secure: smtp.secure,
     auth: smtp.user ? { user: smtp.user, pass: smtp.password } : undefined,
+    // Nepasiekiamas SMTP neturi „pakabinti“ serverio funkcijos (audito MAIL-02).
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
   return transporter;
 }
@@ -30,10 +34,27 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 }
 
-export async function sendEmail(opts: { to: string; subject: string; text: string; actionUrl?: string; actionLabel?: string; platformName?: string }) {
+type EmailOptions = { to: string; subject: string; text: string; actionUrl?: string; actionLabel?: string; platformName?: string };
+type SendResult = { ok: true } | { ok: false; retry: boolean };
+
+export async function sendEmail(opts: EmailOptions) {
+  return (await deliver(opts)).ok;
+}
+
+/**
+ * Laikina klaida (ryšys, laiko riba, 4xx) – verta bandyti vėliau;
+ * nuolatinė (5xx, pvz., neegzistuojantis gavėjas) – ne.
+ */
+function isRetryable(e: unknown) {
+  const err = e as { responseCode?: number; code?: string };
+  if (typeof err?.responseCode === "number") return err.responseCode < 500;
+  return true;
+}
+
+async function deliver(opts: EmailOptions): Promise<SendResult> {
   const t = getTransporter();
   const smtp = serverEnv().smtp;
-  if (!t || !smtp) return false;
+  if (!t || !smtp) return { ok: false, retry: false };
 
   const name = opts.platformName ?? "PAGALBA";
   const html = `<!doctype html><html lang="lt"><body style="margin:0;background:#f6f6f3;font-family:Inter,Arial,sans-serif;color:#1b2130">
@@ -48,22 +69,25 @@ ${opts.actionUrl ? `<tr><td style="padding-top:24px"><a href="${escapeHtml(opts.
 
   try {
     await t.sendMail({ from: smtp.from, to: opts.to, subject: opts.subject, text: `${opts.text}${opts.actionUrl ? `\n\n${opts.actionUrl}` : ""}`, html });
-    return true;
+    return { ok: true };
   } catch (e) {
+    // Gavėjo adreso į žurnalą nerašome (BDAR – duomenų kiekio mažinimas).
     console.error("email send failed", e instanceof Error ? e.message : e);
-    return false;
+    return { ok: false, retry: isRetryable(e) };
   }
 }
 
 /**
  * Išsiunčia el. laiškus apie naujus platformos pranešimus naudotojams,
  * kurie to nori. Pranešimas pirmiausia „užrezervuojamas“ (emailed_at),
- * kad nebūtų siunčiamas du kartus.
+ * kad nebūtų siunčiamas du kartus. Nepavykus dėl laikinos klaidos,
+ * rezervacija atšaukiama ir laiškas bandomas siųsti vėliau (kito veiksmo
+ * ar kasdienės priežiūros metu, iki 24 val.).
  */
 export async function dispatchPendingEmails() {
   if (!isEmailConfigured()) return 0;
   const admin = createAdminClient();
-  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
   const { data: pending } = await admin
     .from("notifications")
@@ -84,12 +108,19 @@ export async function dispatchPendingEmails() {
 
   const { data: settings } = await admin.from("app_settings").select("platform_name").eq("id", 1).maybeSingle();
   let sent = 0;
+  const retry: string[] = [];
+  let transportDown = false;
   for (const n of claimed) {
     const p = n.profiles;
     if (!p || !p.email_notifications || p.account_status !== "active") continue;
+    // SMTP nepasiekiamas – likusių nebandome, grąžiname į eilę.
+    if (transportDown) {
+      retry.push(n.id);
+      continue;
+    }
     const base = p.role === "admin" ? "/admin/requests/" : "/app/requests/";
     const url = n.related_request_id ? `${publicEnv.siteUrl}${base}${n.related_request_id}` : `${publicEnv.siteUrl}/`;
-    const ok = await sendEmail({
+    const res = await deliver({
       to: p.email,
       subject: n.title,
       text: n.content,
@@ -97,7 +128,15 @@ export async function dispatchPendingEmails() {
       actionLabel: "Peržiūrėti užklausą",
       platformName: settings?.platform_name,
     });
-    if (ok) sent++;
+    if (res.ok) sent++;
+    else if (res.retry) {
+      retry.push(n.id);
+      transportDown = true;
+    }
+  }
+  if (retry.length) {
+    const { error } = await admin.from("notifications").update({ emailed_at: null }).in("id", retry);
+    if (error) console.error("email requeue failed", error.message);
   }
   return sent;
 }

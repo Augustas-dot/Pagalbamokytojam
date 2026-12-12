@@ -41,7 +41,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Nustatymai" description="Platformos pavadinimas, registracija, failai ir jūsų paskyra." />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <SettingsForm settings={settings} />
         </div>
@@ -86,7 +86,7 @@ export default async function SettingsPage() {
         <h2 id="account-heading" className="mb-4 font-display text-xl font-bold tracking-[-0.02em]">
           Mano paskyra
         </h2>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ProfileForm fullName={profile.full_name} email={profile.email} emailNotifications={profile.email_notifications} emailConfigured={emailOk} />
           <PasswordForm />
         </div>

@@ -41,7 +41,7 @@ export default async function PrivacyPage() {
         <li>Jūsų užklausas, failus ir žinutes mato tik jūs ir platformos administratoriai.</li>
         <li>Kiti mokytojai jūsų duomenų nemato – tai užtikrinama duomenų bazės lygmens prieigos taisyklėmis.</li>
         <li>Failai saugomi privačioje saugykloje ir atsisiunčiami tik per kelias minutes galiojančias asmenines nuorodas.</li>
-        <li>Infrastruktūros paslaugų teikėjai (duomenų bazė, failų saugykla, el. pašto siuntimas) tvarko duomenis tik mūsų nurodymu.</li>
+        <li>Infrastruktūros paslaugų teikėjai tvarko duomenis tik mūsų nurodymu. Šiuo metu tai: Supabase (duomenų bazė, prisijungimas ir failų saugykla – duomenų centras Frankfurte, Vokietijoje), Vercel (svetainės veikimas – Frankfurto regionas) ir el. laiškų siuntimo paslaugos teikėjas (SMTP).</li>
       </ul>
 
       <h2>5. Kiek laiko saugome</h2>
@@ -54,7 +54,7 @@ export default async function PrivacyPage() {
 
       <h2>6. Jūsų teisės</h2>
       <p>
-        Turite teisę susipažinti su savo duomenimis, juos ištaisyti, reikalauti ištrinti, apriboti tvarkymą ir gauti juos perkeliamu formatu. Vardą ir pranešimų nustatymus galite keisti paskyros puslapyje, kitais
+        Turite teisę susipažinti su savo duomenimis, juos ištaisyti, reikalauti ištrinti, apriboti tvarkymą ir gauti juos perkeliamu formatu. Vardą ir pranešimų nustatymus galite keisti paskyros puslapyje. Paprašius, administratorius gali visam laikui ištrinti jūsų paskyrą kartu su visomis užklausomis, žinutėmis ir failais. Kitais
         klausimais kreipkitės į administratorių. Taip pat turite teisę pateikti skundą Valstybinei duomenų apsaugos inspekcijai (vdai.lrv.lt).
       </p>
 

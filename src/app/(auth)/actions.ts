@@ -31,7 +31,10 @@ export async function signIn(input: unknown, next?: string): Promise<ActionResul
   if (!parsed.success) return invalid(parsed.error);
   try {
     const ip = await clientIp();
-    if (!(await rateLimit(`login:${ip}:${parsed.data.email}`, 8, 600))) {
+    // IP+paskyra – įprastas ribojimas; vien paskyra – nuo paskirstyto
+    // (daug IP adresų) slaptažodžių spėliojimo (audito SEC-04).
+    const withinLimit = (await rateLimit(`login:${ip}:${parsed.data.email}`, 8, 600)) && (await rateLimit(`login-account:${parsed.data.email}`, 30, 3600));
+    if (!withinLimit) {
       return { ok: false, error: "Per daug bandymų. Palaukite kelias minutes ir bandykite dar kartą." };
     }
     const supabase = await createClient();

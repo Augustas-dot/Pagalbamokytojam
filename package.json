@@ -14,7 +14,8 @@
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "test:security": "node --env-file=.env.local --test tests/security/*.test.mjs",
     "test:e2e": "playwright test --trace off",
-    "seed:dev": "node --env-file=.env.local scripts/seed-dev.mjs"
+    "seed:dev": "node --env-file=.env.local scripts/seed-dev.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.14",

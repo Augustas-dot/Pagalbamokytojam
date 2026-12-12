@@ -69,7 +69,7 @@ export default async function AdminDashboard() {
         <StatCard label="Vėluojančios" value={overdue.length} icon={<AlertTriangle />} tone={overdue.length ? "danger" : "neutral"} href="/admin/requests?due=overdue" />
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Naujos užklausos" action={<SeeAll href="/admin/requests?status=new" />} />
           <CardBody className="pt-3">

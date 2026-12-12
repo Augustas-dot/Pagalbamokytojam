@@ -26,7 +26,7 @@ export function NotificationList({ items }: { items: NotificationRow[] }) {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">{unread ? `Neperskaitytų pranešimų: ${unread}` : "Visi pranešimai perskaityti."}</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {unread ? (
             <form action={markAllNotificationsRead}>
               <Button type="submit" variant="secondary" size="sm">

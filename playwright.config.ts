@@ -28,5 +28,6 @@ export default defineConfig({
     { name: "coverage", testMatch: /coverage\.spec\.ts/, use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } } },
     { name: "auth", testMatch: /auth\.spec\.ts/, use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } } },
     { name: "responsive", testMatch: /responsive\.spec\.ts/, use: { launchOptions: { executablePath } } },
+    { name: "audit", testMatch: /audit\.spec\.ts$/, use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } } },
   ],
 });

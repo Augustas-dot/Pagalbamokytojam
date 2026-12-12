@@ -6,7 +6,7 @@ import { requireActor } from "@/lib/auth";
 import { dbErrorMessage, queueEmailDispatch, toActionError } from "@/lib/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DELIVERABLES_BUCKET, REQUEST_FILES_BUCKET, removeObjects, verifyStagedFile } from "@/lib/storage";
-import { purgeRequestFiles, runRetention } from "@/lib/retention";
+import { collectRequestFilePaths, runRetention } from "@/lib/retention";
 import { getSettings } from "@/lib/settings";
 import { stagedFileSchema } from "@/lib/requests/schemas";
 import { emailSchema, fullNameSchema } from "@/lib/auth-schemas";
@@ -184,9 +184,13 @@ export async function deleteRequest(requestId: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireActor("admin");
     const id = idSchema.parse(requestId);
-    await purgeRequestFiles([id]);
+    // Pirma surenkame kelius, tada triname įrašą ir tik po to – failus.
+    // Jei trynimas nepavyktų, failai neturi dingti (audito DB-04).
+    const paths = await collectRequestFilePaths([id]);
     const { error } = await supabase.from("requests").delete().eq("id", id);
     if (error) return { ok: false, error: "Nepavyko ištrinti užklausos." };
+    await removeObjects(REQUEST_FILES_BUCKET, paths.requestFiles);
+    await removeObjects(DELIVERABLES_BUCKET, paths.deliverables);
     revalidatePath("/admin", "layout");
     revalidatePath("/app", "layout");
     return { ok: true, data: undefined, message: "Užklausa ir jos failai ištrinti" };
@@ -284,6 +288,52 @@ export async function setAccountStatus(userId: string, status: string): Promise<
   }
 }
 
+/**
+ * Mokytojo paskyros ir visų jo duomenų ištrynimas (BDAR 17 str. – teisė būti
+ * pamirštam; audito GDPR-01). Ištrinama: Auth paskyra, profilis, užklausos,
+ * žinutės, pranešimai, istorija (kaskadiškai) ir visi susiję failai.
+ * Patvirtinimui reikia įvesti mokytojo el. pašto adresą.
+ */
+export async function deleteTeacherAccount(userId: string, confirmEmail: string): Promise<ActionResult> {
+  try {
+    const { profile } = await requireActor("admin");
+    const id = idSchema.parse(userId);
+    if (id === profile.id) return { ok: false, error: "Savo paskyros ištrinti negalima." };
+    const admin = createAdminClient();
+
+    const { data: teacher } = await admin.from("profiles").select("id, email, role").eq("id", id).maybeSingle();
+    if (!teacher || teacher.role !== "teacher") return { ok: false, error: "Mokytojas nerastas." };
+    if (confirmEmail.trim().toLowerCase() !== teacher.email.toLowerCase()) {
+      return { ok: false, error: "Įvestas el. pašto adresas nesutampa." };
+    }
+
+    const { data: requests, error: re } = await admin.from("requests").select("id").eq("user_id", id);
+    if (re) return { ok: false, error: "Nepavyko ištrinti paskyros." };
+    const paths = await collectRequestFilePaths((requests ?? []).map((r) => r.id));
+
+    // Neprisegti mokytojo įkėlimai jo aplanke.
+    const own: string[] = [];
+    const { data: folders } = await admin.storage.from(REQUEST_FILES_BUCKET).list(id, { limit: 1000 });
+    for (const folder of folders ?? []) {
+      const { data: items } = await admin.storage.from(REQUEST_FILES_BUCKET).list(`${id}/${folder.name}`, { limit: 100 });
+      (items ?? []).forEach((it) => own.push(`${id}/${folder.name}/${it.name}`));
+    }
+
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) return { ok: false, error: "Nepavyko ištrinti paskyros." };
+
+    await removeObjects(REQUEST_FILES_BUCKET, [...new Set([...paths.requestFiles, ...own])]);
+    await removeObjects(DELIVERABLES_BUCKET, paths.deliverables);
+    console.info("teacher account deleted", { by: profile.id, requests: requests?.length ?? 0 });
+
+    revalidatePath("/admin", "layout");
+    return { ok: true, data: undefined, message: "Paskyra ir visi duomenys ištrinti" };
+  } catch (e) {
+    const m = zodMessage(e);
+    return m ? { ok: false, error: m } : toActionError(e);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Nustatymai
 // ---------------------------------------------------------------------------
@@ -330,7 +380,15 @@ export async function updateSettings(input: unknown): Promise<ActionResult> {
       const { data: b } = await admin.storage.getBucket(bucket);
       if (b) {
         const { error: be } = await admin.storage.updateBucket(bucket, { public: false, fileSizeLimit: bytes, allowedMimeTypes: b.allowed_mime_types ?? undefined });
-        if (be) console.error("bucket update failed", bucket, be.message);
+        if (be) {
+          // Pvz., nemokamas Supabase planas leidžia ne daugiau kaip 50 MB.
+          // Nesutampanti riba klaidintų mokytojus (audito UX-05).
+          console.error("bucket update failed", bucket, be.message);
+          const current = b.file_size_limit ? Math.floor(Number(b.file_size_limit) / 1024 / 1024) : null;
+          if (current) await supabase.from("app_settings").update({ max_upload_mb: current }).eq("id", 1);
+          revalidatePath("/", "layout");
+          return { ok: false, error: `Nustatymai išsaugoti, tačiau failų saugykla neleidžia ${d.max_upload_mb} MB ribos${current ? ` – palikta ${current} MB` : ""}. Patikrinkite Supabase plano failų dydžio ribą.` };
+        }
       }
     }
 

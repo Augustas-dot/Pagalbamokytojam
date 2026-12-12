@@ -43,6 +43,16 @@ export const inviteAcceptSchema = z
 
 /** Leidžiami tik vidiniai nukreipimai („/app/...“), ne išoriniai adresai. */
 export function safeNextPath(next: string | null | undefined) {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  return next;
+  if (!next || next.length > 2000 || !next.startsWith("/")) return null;
+  // Valdymo simboliai (tab, \n, \r) ir „\“ URL analizatoriaus pašalinami ar
+  // paverčiami „/“, todėl „/\t/evil.com“ taptų „//evil.com“ (audito SEC-02).
+  if (/[\u0000-\u001f\u007f\\]/.test(next)) return null;
+  try {
+    const base = "http://pagalba.invalid";
+    const url = new URL(next, base);
+    if (url.origin !== base) return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
 }
