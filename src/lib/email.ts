@@ -51,21 +51,38 @@ function isRetryable(e: unknown) {
   return true;
 }
 
-async function deliver(opts: EmailOptions): Promise<SendResult> {
-  const t = getTransporter();
-  const smtp = serverEnv().smtp;
-  if (!t || !smtp) return { ok: false, retry: false };
+/** Laiško logotipas (public/email): PNG, nes Gmail ir Outlook nerodo SVG. */
+const EMAIL_LOGO_PATH = "/email/pagalba-logotipas.png";
 
+/**
+ * Laiško antraštė. Žodženklis „pagalba“ rodomas tik tol, kol platforma taip
+ * vadinasi (kaip ir programoje); pervadinus – pavadinimas tekstu. Jei laiškų
+ * programa paveikslėlius blokuoja, matomas alt tekstas tuo pačiu stiliumi.
+ */
+function emailHeader(name: string) {
+  if (name.trim().toLowerCase() !== "pagalba") return escapeHtml(name);
+  const src = escapeHtml(`${publicEnv.siteUrl}${EMAIL_LOGO_PATH}`);
+  return `<img src="${src}" width="144" height="40" alt="${escapeHtml(name)}" style="display:block;width:144px;height:40px;border:0;outline:none;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:.04em;color:#2d5bd8">`;
+}
+
+export function renderEmailHtml(opts: EmailOptions) {
   const name = opts.platformName ?? "PAGALBA";
-  const html = `<!doctype html><html lang="lt"><body style="margin:0;background:#f6f6f3;font-family:Inter,Arial,sans-serif;color:#1b2130">
+  return `<!doctype html><html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(opts.subject)}</title></head><body style="margin:0;background:#f6f6f3;font-family:Inter,Arial,sans-serif;color:#1b2130">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e7e6e1;border-radius:16px;padding:32px">
-<tr><td style="font-weight:700;font-size:15px;letter-spacing:.04em;color:#2d5bd8">${escapeHtml(name)}</td></tr>
+<tr><td style="font-weight:700;font-size:15px;letter-spacing:.04em;color:#2d5bd8">${emailHeader(name)}</td></tr>
 <tr><td style="padding-top:20px;font-size:20px;font-weight:700">${escapeHtml(opts.subject)}</td></tr>
 <tr><td style="padding-top:12px;font-size:15px;line-height:1.6;color:#4a5263;white-space:pre-line">${escapeHtml(opts.text)}</td></tr>
 ${opts.actionUrl ? `<tr><td style="padding-top:24px"><a href="${escapeHtml(opts.actionUrl)}" style="display:inline-block;background:#2d5bd8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px">${escapeHtml(opts.actionLabel ?? "Atidaryti")}</a></td></tr>` : ""}
 <tr><td style="padding-top:28px;font-size:12px;color:#8a909c">Šis laiškas išsiųstas automatiškai. Pranešimų nustatymus galite keisti savo paskyroje.</td></tr>
 </table></td></tr></table></body></html>`;
+}
+
+async function deliver(opts: EmailOptions): Promise<SendResult> {
+  const t = getTransporter();
+  const smtp = serverEnv().smtp;
+  if (!t || !smtp) return { ok: false, retry: false };
+  const html = renderEmailHtml(opts);
 
   try {
     await t.sendMail({ from: smtp.from, to: opts.to, subject: opts.subject, text: `${opts.text}${opts.actionUrl ? `\n\n${opts.actionUrl}` : ""}`, html });
