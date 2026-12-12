@@ -1,0 +1,103 @@
+import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
+import { serverEnv } from "@/lib/server-env";
+import { publicEnv } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+/**
+ * El. pašto siuntimas (NEBŪTINA funkcija). Jei SMTP nesukonfigūruotas,
+ * funkcijos nieko nedaro ir grąžina false – visa sistema veikia toliau.
+ */
+export function isEmailConfigured() {
+  return serverEnv().smtp !== null;
+}
+
+let transporter: Transporter | null = null;
+
+function getTransporter() {
+  const smtp = serverEnv().smtp;
+  if (!smtp) return null;
+  transporter ??= nodemailer.createTransport({
+    host: smtp.host,
+    port: smtp.port,
+    secure: smtp.secure,
+    auth: smtp.user ? { user: smtp.user, pass: smtp.password } : undefined,
+  });
+  return transporter;
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+}
+
+export async function sendEmail(opts: { to: string; subject: string; text: string; actionUrl?: string; actionLabel?: string; platformName?: string }) {
+  const t = getTransporter();
+  const smtp = serverEnv().smtp;
+  if (!t || !smtp) return false;
+
+  const name = opts.platformName ?? "PAGALBA";
+  const html = `<!doctype html><html lang="lt"><body style="margin:0;background:#f6f6f3;font-family:Inter,Arial,sans-serif;color:#1b2130">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e7e6e1;border-radius:16px;padding:32px">
+<tr><td style="font-weight:700;font-size:15px;letter-spacing:.04em;color:#2d5bd8">${escapeHtml(name)}</td></tr>
+<tr><td style="padding-top:20px;font-size:20px;font-weight:700">${escapeHtml(opts.subject)}</td></tr>
+<tr><td style="padding-top:12px;font-size:15px;line-height:1.6;color:#4a5263;white-space:pre-line">${escapeHtml(opts.text)}</td></tr>
+${opts.actionUrl ? `<tr><td style="padding-top:24px"><a href="${escapeHtml(opts.actionUrl)}" style="display:inline-block;background:#2d5bd8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px">${escapeHtml(opts.actionLabel ?? "Atidaryti")}</a></td></tr>` : ""}
+<tr><td style="padding-top:28px;font-size:12px;color:#8a909c">Šis laiškas išsiųstas automatiškai. Pranešimų nustatymus galite keisti savo paskyroje.</td></tr>
+</table></td></tr></table></body></html>`;
+
+  try {
+    await t.sendMail({ from: smtp.from, to: opts.to, subject: opts.subject, text: `${opts.text}${opts.actionUrl ? `\n\n${opts.actionUrl}` : ""}`, html });
+    return true;
+  } catch (e) {
+    console.error("email send failed", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
+/**
+ * Išsiunčia el. laiškus apie naujus platformos pranešimus naudotojams,
+ * kurie to nori. Pranešimas pirmiausia „užrezervuojamas“ (emailed_at),
+ * kad nebūtų siunčiamas du kartus.
+ */
+export async function dispatchPendingEmails() {
+  if (!isEmailConfigured()) return 0;
+  const admin = createAdminClient();
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+  const { data: pending } = await admin
+    .from("notifications")
+    .select("id")
+    .is("emailed_at", null)
+    .gte("created_at", since)
+    .order("created_at")
+    .limit(50);
+  if (!pending?.length) return 0;
+
+  const { data: claimed } = await admin
+    .from("notifications")
+    .update({ emailed_at: new Date().toISOString() })
+    .in("id", pending.map((p) => p.id))
+    .is("emailed_at", null)
+    .select("id, title, content, related_request_id, profiles!inner(email, role, email_notifications, account_status)");
+  if (!claimed?.length) return 0;
+
+  const { data: settings } = await admin.from("app_settings").select("platform_name").eq("id", 1).maybeSingle();
+  let sent = 0;
+  for (const n of claimed) {
+    const p = n.profiles;
+    if (!p || !p.email_notifications || p.account_status !== "active") continue;
+    const base = p.role === "admin" ? "/admin/requests/" : "/app/requests/";
+    const url = n.related_request_id ? `${publicEnv.siteUrl}${base}${n.related_request_id}` : `${publicEnv.siteUrl}/`;
+    const ok = await sendEmail({
+      to: p.email,
+      subject: n.title,
+      text: n.content,
+      actionUrl: url,
+      actionLabel: "Peržiūrėti užklausą",
+      platformName: settings?.platform_name,
+    });
+    if (ok) sent++;
+  }
+  return sent;
+}
