@@ -25,6 +25,7 @@ export default defineConfig({
   },
   projects: [
     { name: "workflow", testMatch: /workflow\.spec\.ts/, use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } } },
+    { name: "coverage", testMatch: /coverage\.spec\.ts/, use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } } },
     { name: "auth", testMatch: /auth\.spec\.ts/, use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } } },
     { name: "responsive", testMatch: /responsive\.spec\.ts/, use: { launchOptions: { executablePath } } },
   ],

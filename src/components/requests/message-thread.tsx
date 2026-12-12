@@ -8,11 +8,11 @@ import { Avatar } from "@/components/ui/avatar";
 import { useToast } from "@/components/ui/toast";
 import { FileUploader, completedUploads, uploadsSettled, type UploadItem } from "@/components/files/file-uploader";
 import { FileIcon } from "@/components/files/file-icon";
-import { createClient } from "@/lib/supabase/client";
 import { formatDateTime, formatFileSize } from "@/lib/format";
 import type { MessageWithFiles } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 import { markMessagesRead, sendMessage } from "@/server/actions/requests";
+import { useRealtimeInserts } from "@/lib/supabase/use-realtime-inserts";
 
 const ADMIN_TEMPLATES = [
   "Ačiū, užklausą gavau – pradedu darbą.",
@@ -68,22 +68,12 @@ export function MessageThread({
   }, [requestId, unreadIds, messages.length]);
 
   // Realaus laiko atnaujinimai.
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`messages:${requestId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `request_id=eq.${requestId}` }, (payload) => {
-        const m = payload.new as { sender_id?: string };
-        if (m.sender_id !== userId) {
-          void markMessagesRead(requestId);
-          router.refresh();
-        }
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [requestId, userId, router]);
+  useRealtimeInserts<{ sender_id?: string }>(`messages:${requestId}`, "messages", `request_id=eq.${requestId}`, (m) => {
+    if (m.sender_id !== userId) {
+      void markMessagesRead(requestId);
+      router.refresh();
+    }
+  });
 
   const settled = uploadsSettled(items);
   const files = completedUploads(items);

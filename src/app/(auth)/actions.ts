@@ -82,6 +82,20 @@ export async function register(input: unknown): Promise<ActionResult<{ redirectT
       return { ok: false, error: "Nepavyko sukurti paskyros. Bandykite dar kartą." };
     }
 
+    // Būseną nustatome aiškiai ir patikriname – jei nepavyksta, paskyra
+    // pašalinama, kad nepatvirtintas naudotojas negautų prieigos.
+    const status = pending ? "pending" : "active";
+    const { data: profile, error: statusError } = await admin
+      .from("profiles")
+      .update({ account_status: status })
+      .eq("id", created.user.id)
+      .select("account_status")
+      .single();
+    if (statusError || profile?.account_status !== status) {
+      await admin.auth.admin.deleteUser(created.user.id);
+      return { ok: false, error: "Nepavyko sukurti paskyros. Bandykite dar kartą." };
+    }
+
     if (pending) {
       await notifyAdmins("account_pending", "Nauja registracija laukia patvirtinimo", `${full_name} (${email})`);
       queueEmailDispatch();

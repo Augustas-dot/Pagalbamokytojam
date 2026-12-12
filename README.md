@@ -147,13 +147,15 @@ Rekomenduojama: **Vercel** (Next.js) + **Supabase Cloud** (ES regionas, pvz., Fr
 
 ```bash
 npm run typecheck && npm run lint && npm run build
-npm run test:security   # 28 RLS / Storage / rolių testai prieš vietinę Supabase
+npm run test:security   # 29 RLS / Storage / rolių testai prieš vietinę Supabase
 npm run seed:dev && npm run dev   # kitame lange:
-npm run test:e2e        # 18 naršyklės testų
+npm run test:e2e        # 27 naršyklės testai
 ```
 
-- **Saugumo testai** (`tests/security/rls.test.mjs`) kuria laikinus naudotojus ir tikrina tikrą DB: anoniminis lankytojas nemato duomenų ir negali registruotis; rolė iš metaduomenų ignoruojama; mokytojas negali pasikeisti rolės/būsenos, kviesti administratoriaus RPC, matyti/rašyti į kito užklausą, keisti būsenos, matyti vidinių pastabų; segmentai privatūs, negalima įkelti į svetimą aplanką ar rezultatų segmentą, `.exe` atmetamas, negalima perrašyti/ištrinti objektų.
+- **Saugumo testai** (`tests/security/rls.test.mjs`) kuria laikinus naudotojus ir tikrina tikrą DB: anoniminis lankytojas nemato duomenų ir negali registruotis; rolė iš metaduomenų ignoruojama; nepatvirtinta (pending) paskyra lieka nepatvirtinta ir negali kurti užklausų; mokytojas negali pasikeisti rolės/būsenos, kviesti administratoriaus RPC, matyti/rašyti į kito užklausą, keisti būsenos, matyti vidinių pastabų; segmentai privatūs, negalima įkelti į svetimą aplanką ar rezultatų segmentą, `.exe` atmetamas, negalima perrašyti/ištrinti objektų.
 - **E2E** (`tests/e2e/workflow.spec.ts`): mokytojas pateikia muzikos užklausą (2 failai, eiliškumo keitimas, nuoroda, vokalo slankiklis), parašo žinutę → kitas mokytojas negauna nei puslapio, nei failo → administratorius randa užklausą paieška, keičia būseną su žinute, rašo vidinę pastabą, įkelia V1 → mokytojas gauna pranešimą, nemato vidinės pastabos (net HTML), perklauso V1 grotuvu, atsisiunčia, prašo pakeitimų → administratorius įkelia Final V2 (V1 išlieka) → mokytojas patvirtina → kalendorius, pakvietimas ir jo priėmimas naujame naršyklės seanse, CSV.
+- **Aprėptis** (`tests/e2e/coverage.spec.ts`): visos kitos kategorijos (renginys, kompiuteris, programos, dokumentai, kita); renginys administratoriaus kalendoriuje ir `send_event_reminders` priminimas; failo ir nuorodos papildymas, administratoriaus atsakymas su priedu – mokytojo pokalbis ir varpelis atsinaujina realiu laiku (Supabase Realtime); būsenos keitimo el. laiškas (Mailpit); mokytojo atsakymas grąžina būseną „Peržiūrima“, atšaukimas; atvira registracija su patvirtinimu, prieigos sustabdymas, išjungta registracija; platformos pavadinimo keitimas; saugojimo termino valymas; **WCAG 2.2 AA** patikra su axe visuose viešuosiuose, mokytojo ir administratoriaus puslapiuose. Testo sukurti duomenys po paleidimo ištrinami.
+- Prieš kartotinius paleidimus išvalykite bandymų ribas: `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "delete from public.rate_limit_events"`.
 - **Slaptažodžio atkūrimas** (`tests/e2e/auth.spec.ts`): tikras laiškas per vietinį Mailpit, nuoroda, naujas slaptažodis, senas nebetinka; neegzistuojančiam adresui atsakymas toks pats.
 - **Įrenginiai** (`tests/e2e/responsive.spec.ts`): visi pagrindiniai puslapiai iPhone 13, iPad Mini ir 1440 px ekrane; tikrinama, kad nėra horizontalaus slinkimo. Nustačius `E2E_SCREENSHOTS_DIR` išsaugomos ekrano nuotraukos peržiūrai.
 - Jei naudojama iš anksto įdiegta Chromium: `CHROMIUM_PATH=/kelias/iki/chrome npm run test:e2e`.

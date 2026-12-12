@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useRealtimeInserts } from "@/lib/supabase/use-realtime-inserts";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 
@@ -34,32 +35,18 @@ export function NotificationBell({ userId, href, initialCount }: { userId: strin
     };
   }, [pathname, userId]);
 
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`notifications:${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        (payload) => {
-          const n = payload.new as { title?: string; content?: string };
-          setCount((c) => c + 1);
-          toast.show({ tone: "info", title: n.title ?? "Naujas pranešimas", description: n.content });
-          router.refresh();
-        },
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId, toast, router]);
+  useRealtimeInserts<{ title?: string; content?: string }>(`notifications:${userId}`, "notifications", `user_id=eq.${userId}`, (n) => {
+    setCount((c) => c + 1);
+    toast.show({ tone: "info", title: n.title ?? "Naujas pranešimas", description: n.content });
+    router.refresh();
+  });
 
   return (
     <Link
       href={href}
       className="relative inline-flex size-10 items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink"
-      aria-label={count > 0 ? `Pranešimai, ${count} neperskaityti` : "Pranešimai"}
     >
+      <span className="sr-only">{count > 0 ? `Pranešimai, ${count} neperskaityti` : "Pranešimai"}</span>
       <Bell className="size-5" aria-hidden />
       {count > 0 ? (
         <span className={cn("absolute top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-danger px-1 text-[0.62rem] leading-none font-bold text-white")} aria-hidden>

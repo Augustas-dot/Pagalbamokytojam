@@ -29,7 +29,12 @@ export function Dialog({
   const titleId = useId();
   const descId = useId();
 
+  // Naršyklės „close“ įvykis ateina asinchroniškai. Jei dialogą uždarėme patys
+  // (open=false), onClose nekviečiame – kitaip vėluojantis įvykis galėtų
+  // uždaryti ką tik atidarytą kitą dialogą.
+  const openRef = useRef(open);
   useEffect(() => {
+    openRef.current = open;
     const el = ref.current;
     if (!el) return;
     if (open && !el.open) el.showModal();
@@ -41,7 +46,9 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onClose={onClose}
+      onClose={() => {
+        if (openRef.current) onClose();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

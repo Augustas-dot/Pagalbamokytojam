@@ -79,8 +79,8 @@ export function AppShell({
               type="button"
               popoverTarget="user-menu"
               className="ml-1 rounded-full p-0.5 transition-shadow hover:ring-4 hover:ring-surface-3"
-              aria-label="Paskyros meniu"
             >
+              <span className="sr-only">Paskyros meniu</span>
               <Avatar name={profile.full_name} />
             </button>
             <div

@@ -56,6 +56,7 @@ Ištrynus užklausą kaskadiškai ištrinami visi jos įrašai; saugyklos objekt
 ## Trigeriai ir funkcijos
 
 - `handle_new_user` – sukuria profilį; rolė **visada** `teacher`, pradinė būsena tik iš `app_metadata` (nustato serveris).
+- `handle_user_initial_status` – GoTrue `app_metadata` įrašo atskiru UPDATE po INSERT, todėl šis trigeris pritaiko `initial_status` (pvz., `pending`), kai jis atsiranda pirmą kartą. Serverio veiksmas `register` papildomai nustato ir patikrina būseną (jei nepavyksta – paskyra ištrinama).
 - `protect_profile_columns` – neleidžia ne administratoriui keisti `role`, `account_status`, `email`.
 - `requests_before_insert/update` – numeris, `completed_at`/`cancelled_at`, renginio priminimo atstatymas.
 - `requests_after_insert/update`, `messages_after_insert`, `deliverables_after_insert`, `request_files_after_insert`, `request_links_after_insert`, `internal_notes_after_insert` – istorija ir pranešimai (lietuviškai). Mokytojo atsakymas perkelia `needs_info → reviewing`, `awaiting_teacher → in_progress`.

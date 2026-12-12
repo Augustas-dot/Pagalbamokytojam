@@ -70,10 +70,10 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
                 <div className="flex items-center gap-3">
                   <Avatar name={teacher.full_name} />
                   <div className="min-w-0">
-                    <Link href={`/admin/teachers/${teacher.id}`} className="block truncate font-semibold text-ink hover:text-accent">
+                    <Link href={`/admin/teachers/${teacher.id}`} className="block min-h-6 truncate py-0.5 font-semibold text-ink hover:text-accent">
                       {teacher.full_name}
                     </Link>
-                    <a href={`mailto:${teacher.email}`} className="flex items-center gap-1 truncate text-sm text-muted hover:text-accent">
+                    <a href={`mailto:${teacher.email}`} className="flex min-h-6 items-center gap-1 truncate py-0.5 text-sm text-muted hover:text-accent">
                       <Mail className="size-3.5 shrink-0" aria-hidden />
                       {teacher.email}
                     </a>

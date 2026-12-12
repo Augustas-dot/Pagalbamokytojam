@@ -78,7 +78,7 @@ test("mokytojas pateikia muzikos užklausą su keliais failais ir nuoroda", asyn
   expect(names[0]).toContain("2 daina.wav");
 
   // Žinutė administratoriui
-  await page.getByLabel("Žinutė").fill("Labas! Ar spėsite iki penktadienio?");
+  await page.getByRole("textbox", { name: "Žinutė" }).fill("Labas! Ar spėsite iki penktadienio?");
   await page.getByRole("button", { name: "Siųsti" }).click();
   await expect(page.getByRole("list", { name: "Žinutės" })).toContainText("Ar spėsite iki penktadienio?");
   await context.close();

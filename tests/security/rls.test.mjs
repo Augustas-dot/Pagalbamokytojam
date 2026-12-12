@@ -107,6 +107,13 @@ describe("Rolės", () => {
     const { data } = await service.from("profiles").select("role").eq("id", u.id).single();
     assert.equal(data.role, "teacher");
   });
+  test("paskyra, sukurta su initial_status=pending, lieka nepatvirtinta", async () => {
+    const u = await makeUser("pending", { status: "pending" });
+    const { data } = await service.from("profiles").select("account_status").eq("id", u.id).single();
+    assert.equal(data.account_status, "pending");
+    const { error } = await u.client.from("requests").insert({ user_id: u.id, title: "x", category: "other", description: "x" });
+    assert.ok(error, "nepatvirtintas mokytojas neturi galėti kurti užklausų");
+  });
   test("mokytojas negali pasikeisti savo rolės ar paskyros būsenos", async () => {
     const r1 = await A.client.from("profiles").update({ role: "admin" }).eq("id", A.id);
     const r2 = await A.client.from("profiles").update({ account_status: "active" }).eq("id", A.id);
