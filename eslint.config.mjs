@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Atskira Mokinių tarybos programa (turi savo konfigūraciją)
+    "taryba/**",
   ]),
 ]);
 
